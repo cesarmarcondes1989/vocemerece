@@ -1,5 +1,6 @@
 // Chaveiro NFC — Universo do Time 2026
-// Ficha plana igual para todos: corpo + planetinha em relevo + bolso escondido para a tag NFC.
+// Ficha plana igual para todos: corpo + planetinha OU logo (SVG) em relevo + bolso escondido para a tag NFC.
+// Para usar o logo: salve o SVG oficial como models/logo.svg e gere com:  openscad -D usar_logo=true -o chaveiro-logo.stl chaveiro.scad
 // Imprime deitado, sem suporte, ~12–15 min por peça. Identidade de cada pessoa fica na TAG, não no plástico.
 //
 // COMO IMPRIMIR
@@ -15,6 +16,14 @@ base_h      = 3.6;   // espessura do corpo
 aba_d       = 15;    // aba da argola
 aba_y       = 27;    // distância do centro até a aba
 furo_d      = 5.2;   // furo da argola (argola de 25 mm / corrente bolinha)
+/* [Logo] */
+// Coloque o SVG oficial do logo em models/logo.svg (só o símbolo, uma cor, fundo transparente).
+// usar_logo = true troca o planetinha pelo logo em relevo.
+usar_logo   = false;
+logo_arquivo = "logo.svg";
+logo_largura = 28;   // largura do logo em mm (cabe no disco de 42 mm com margem)
+logo_y       = -1;   // ajuste fino da posição vertical
+logo_rot     = 0;
 /* [Relevo do planeta] */
 relevo_h    = 0.8;   // altura do relevo (troca de cor em base_h)
 planeta_d   = 17;
@@ -50,8 +59,16 @@ module estrela(r = 1.6) {
   polygon([for (i = [0 : 7]) let(a = i * 45, rr = i % 2 ? r * 0.38 : r) [rr * cos(a + 90), rr * sin(a + 90)]]);
 }
 
+module logo2d() {
+  // centraliza o SVG e escala pela largura pedida
+  translate([0, logo_y]) rotate(logo_rot)
+    resize([logo_largura, 0], auto = true)
+      import(logo_arquivo, center = true);
+}
+
 module relevo() {
-  translate([0, 0, base_h - 0.01]) linear_extrude(relevo_h + 0.01) {
+  if (usar_logo) translate([0, 0, base_h - 0.01]) linear_extrude(relevo_h + 0.01) logo2d();
+  else translate([0, 0, base_h - 0.01]) linear_extrude(relevo_h + 0.01) {
     difference() {
       circle(d = planeta_d);
       // o anel "passa na frente" do planeta: recorta uma faixa fina pra dar profundidade
